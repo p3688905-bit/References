@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文史學術參考文獻管理工具</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Serif TC', serif;
+            background-color: #fcf9f2; /* 溫暖的紙張顏色 */
+            color: #333333;
+        }
+        .form-group {
+            display: none;
+        }
+        .form-group.active {
+            display: block;
+        }
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        /* 自訂無邊框輸入框特效 */
+        .title-input {
+            background: transparent;
+            border: none;
+            border-bottom: 2px dashed #d6d3d1;
+            transition: all 0.3s ease;
+        }
+        .title-input:focus {
+            outline: none;
+            border-bottom: 2px solid #57534e;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- 左側邊欄：表單輸入區 -->
+    <aside class="w-full md:w-1/3 lg:w-1/4 bg-white border-r border-stone-200 shadow-sm p-6 overflow-y-auto h-screen relative z-10">
+        <h1 class="text-2xl font-bold text-stone-800 mb-6 flex items-center gap-2 border-b-2 border-stone-800 pb-2">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+            文獻建檔
+        </h1>
+
+        <form id="ref-form" class="space-y-4">
+            <!-- 文獻語言選擇 -->
+            <div>
+                <label class="block text-sm font-semibold text-stone-700 mb-1">文獻語言</label>
+                <div class="flex gap-4 items-center bg-stone-50 p-2 border border-stone-300 rounded">
+                    <label class="inline-flex items-center cursor-pointer">
+                        <input type="radio" name="ref-lang" value="zh" class="form-radio text-stone-600 focus:ring-stone-500" checked>
+                        <span class="ml-2 text-stone-700">中文</span>
+                    </label>
+                    <label class="inline-flex items-center cursor-pointer">
+                        <input type="radio" name="ref-lang" value="en" class="form-radio text-stone-600 focus:ring-stone-500">
+                        <span class="ml-2 text-stone-700">外文 (英文)</span>
+                    </label>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-stone-700 mb-1">文獻類型</label>
+                <select id="ref-type" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 focus:border-stone-500 outline-none bg-stone-50">
+                    <option value="ancient">版刻古籍</option>
+                    <option value="book" selected>實體專書</option>
+                    <option value="journal">期刊論文</option>
+                    <option value="thesis">學位論文</option>
+                    <option value="online">網路資料</option>
+                </select>
+            </div>
+
+            <!-- 共通欄位 -->
+            <div>
+                <label class="block text-sm font-semibold text-stone-700 mb-1">作者姓名 (或編者/注者)</label>
+                <input type="text" id="author" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 outline-none" placeholder="例：王國維 / 司馬遷">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-stone-700 mb-1 text-stone-500">排序年份 (西元年份，供排序用)</label>
+                <input type="number" id="year" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 outline-none" placeholder="例：1998 或 1592">
+            </div>
+
+            <!-- 版刻古籍專用欄位 -->
+            <div id="fields-ancient" class="form-group space-y-4 border-l-2 border-stone-300 pl-3">
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-1">書名</label>
+                    <input type="text" id="ancient-title" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 outline-none" placeholder="例：史記">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-1">朝代 (自動加上括號)</label>
+                    <input type="text" id="ancient-dynasty" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 outline-none" placeholder="例：漢 / 宋 / 清">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-1">版本 / 刻版</label>
+                    <input type="text" id="ancient-edition" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 outline-none" placeholder="例：明萬曆二十三年刊本">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-1">藏處 (選填)</label>
+                    <input type="text" id="ancient-collection" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 outline-none" placeholder="例：國家圖書館藏">
+                </div>
+            </div>
+
+            <!-- 實體書籍專用欄位 -->
+            <div id="fields-book" class="form-group active space-y-4 border-l-2 border-stone-300 pl-3">
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-1">書名</label>
+                    <input type="text" id="book-title" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 outline-none" placeholder="例：人間詞話">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-1">出版地</label>
+                    <input type="text" id="book-location" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 outline-none" placeholder="例：台北 / New York">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-1">出版社</label>
+                    <input type="text" id="book-publisher" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 outline-none" placeholder="例：臺灣中華書局 / Oxford UP">
+                </div>
+            </div>
+
+            <!-- 期刊專用欄位 -->
+            <div id="fields-journal" class="form-group space-y-4 border-l-2 border-stone-300 pl-3">
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-1">篇名</label>
+                    <input type="text" id="journal-article" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 outline-none" placeholder="例：論宋詩">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-1">期刊名稱</label>
+                    <input type="text" id="journal-name" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 outline-none" placeholder="例：漢學研究">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-1">卷期/號</label>
+                    <input type="text" id="journal-issue" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 outline-none" placeholder="例：第15卷第2期 / vol. 15, no. 2">
+                </div>
+            </div>
+
+            <!-- 學位論文欄位 -->
+            <div id="fields-thesis" class="form-group space-y-4 border-l-2 border-stone-300 pl-3">
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-1">論文題目</label>
+                    <input type="text" id="thesis-title" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-1">校院系所</label>
+                    <input type="text" id="thesis-school" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 outline-none" placeholder="例：國立臺灣大學歷史學系">
+                </div>
+            </div>
+
+            <!-- 網路資料欄位 -->
+            <div id="fields-online" class="form-group space-y-4 border-l-2 border-stone-300 pl-3">
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-1">網頁標題</label>
+                    <input type="text" id="online-title" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-stone-700 mb-1">網址 URL</label>
+                    <input type="text" id="online-url" class="w-full p-2 border border-stone-300 rounded focus:ring-2 focus:ring-stone-500 outline-none" placeholder="https://...">
+                </div>
+            </div>
+
+            <div class="flex gap-3 mt-6">
+                <button type="button" onclick="addReference()" class="flex-1 bg-stone-800 text-white font-bold py-3 rounded hover:bg-stone-700 transition shadow-lg">
+                    新增至列表
+                </button>
+                <button type="button" onclick="clearForm()" class="px-4 bg-stone-200 text-stone-700 font-bold py-3 rounded hover:bg-stone-300 transition shadow-sm" title="清空表單">
+                    清空表單
+                </button>
+            </div>
+        </form>
+    </aside>
+
+    <!-- 右側顯示區 -->
+    <main class="flex-1 p-6 md:p-10 overflow-y-auto h-screen">
+        <div class="max-w-4xl mx-auto">
+            
+            <!-- 專案管理區塊 -->
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 bg-stone-100 p-3 rounded shadow-sm border border-stone-200 gap-3">
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <span class="text-sm font-bold text-stone-600 shrink-0">目前專案：</span>
+                    <select id="project-selector" onchange="switchProject(this.value)" class="p-1.5 border border-stone-300 rounded bg-white text-stone-700 focus:ring-2 focus:ring-stone-500 outline-none w-full sm:w-64 text-sm">
+                        <!-- 選項會由 JS 動態產生 -->
+                    </select>
+                </div>
+                <div class="flex gap-2 shrink-0">
+                    <button onclick="createNewProject()" class="text-sm px-3 py-1.5 bg-stone-700 text-white rounded hover:bg-stone-600 transition shadow-sm">+ 新增專案</button>
+                    <button onclick="deleteCurrentProject()" class="text-sm px-3 py-1.5 bg-white border border-red-200 text-red-600 rounded hover:bg-red-50 transition shadow-sm">刪除專案</button>
+                </div>
+            </div>
+
+            <!-- 研究名稱輸入區塊 -->
+            <div class="mb-8">
+                <input type="text" id="research-name" class="title-input w-full text-3xl md:text-4xl font-bold text-stone-800 pb-2 placeholder-stone-300" placeholder="請輸入研究或報告名稱（選填）">
+            </div>
+
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-8 border-b border-stone-300 pb-4 gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-stone-700">參考文獻清單</h2>
+                    <p class="text-stone-500 mt-1 font-sans text-sm">自動依語言及文獻類型分類</p>
+                </div>
+                <div class="flex gap-4 shrink-0">
+                    <button onclick="exportToWord()" class="flex items-center gap-1 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded shadow hover:bg-blue-700 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        匯出 Word
+                    </button>
+                    <button onclick="clearAll()" class="px-4 py-2 bg-white border border-red-200 text-red-600 text-sm font-medium rounded shadow-sm hover:bg-red-50 transition">
+                        清空全部
+                    </button>
+                </div>
+            </div>
+
+            <div id="reference-list" class="space-y-8">
+                <!-- 文獻會顯示在這裡 -->
+                <div id="empty-state" class="text-center py-20 text-stone-400">
+                    <p class="text-lg italic">尚未建立任何文獻紀錄</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // 切換表單欄位
+        function toggleFields() {
+            const type = document.getElementById('ref-type').value;
+            document.querySelectorAll('.form-group').forEach(el => el.classList.remove('active'));
+            const target = document.getElementById('fields-' + type);
+            if (target) target.classList.add('active');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('ref-type').addEventListener('change', toggleFields);
+            document.getElementById('research-name').addEventListener('input', (e) => {
+                // 更新專案名稱時同步更新下拉選單
+                const currentProj = projects.find(p => p.id === currentProjectId);
+                if (currentProj) {
+                    currentProj.name = e.target.value;
+                    const option = document.querySelector(`#project-selector option[value="${currentProjectId}"]`);
+                    if (option) option.textContent = e.target.value || '未命名研究';
+                }
+                saveData();
+            });
+            loadData();
+            toggleFields(); // 初始化顯示正確欄位
+        });
+
+        let projects = [];
+        let currentProjectId = null;
+        let references = [];
+
+        // 將資料儲存到瀏覽器的 localStorage (多專案架構)
+        function saveData() {
+            const currentProj = projects.find(p => p.id === currentProjectId);
+            if (currentProj) {
+                currentProj.name = document.getElementById('research-name').value;
+                currentProj.references = references;
+            }
+            localStorage.setItem('refs_projects', JSON.stringify(projects));
+            localStorage.setItem('refs_current_project_id', currentProjectId);
+        }
+
+        // 從瀏覽器的 localStorage 讀取資料 (支援舊版資料自動轉移)
+        function loadData() {
+            const savedProjects = localStorage.getItem('refs_projects');
+            if (savedProjects) {
+                projects = JSON.parse(savedProjects);
+                currentProjectId = localStorage.getItem('refs_current_project_id') || projects[0].id;
+            } else {
+                // 如果沒有新版多專案結構，試著抓取舊版單一專案的資料來無縫轉移
+                const oldRefs = localStorage.getItem('refs_data');
+                const oldName = localStorage.getItem('refs_research_name') || '';
+                
+                projects = [{
+                    id: 'proj_' + Date.now(),
+                    name: oldName || '我的研究',
+                    references: oldRefs ? JSON.parse(oldRefs) : []
+                }];
+                currentProjectId = projects[0].id;
+            }
+            
+            // 確保當前 ID 在陣列中 (防錯)
+            if (!projects.find(p => p.id === currentProjectId)) {
+                currentProjectId = projects[0].id;
+            }
+            
+            switchProject(currentProjectId);
+        }
+
+        // 切換專案
+        function switchProject(id) {
+            currentProjectId = id;
+            const proj = projects.find(p => p.id === id);
+            if (proj) {
+                references = proj.references || []; 
+                document.getElementById('research-name').value = proj.name || '';
+                renderProjectSelector();
+                renderList();
+            }
+        }
+
+        // 渲染專案下拉選單
+        function renderProjectSelector() {
+            const selector = document.getElementById('project-selector');
+            selector.innerHTML = '';
+            projects.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = p.name || '未命名研究';
+                if (p.id === currentProjectId) opt.selected = true;
+                selector.appendChild(opt);
+            });
+        }
+
+        // 新增專案
+        function createNewProject() {
+            const newId = 'proj_' + Date.now();
+            projects.push({
+                id: newId,
+                name: '新研究專案',
+                references: []
+            });
+            switchProject(newId);
+            saveData();
+            
+            // 讓使用者自動 focus 在名稱輸入框方便修改
+            const nameInput = document.getElementById('research-name');
+            nameInput.focus();
+            nameInput.select();
+        }
+
+        // 刪除目前專案
+        function deleteCurrentProject() {
+            if (projects.length <= 1) {
+                alert("這是最後一個專案，無法刪除。您可以選擇清空全部來清除文獻。");
+                return;
+            }
+            if (confirm("確定要刪除目前的研究專案及其所有文獻嗎？此動作無法復原。")) {
+                projects = projects.filter(p => p.id !== currentProjectId);
+                currentProjectId = projects[0].id;
+                switchProject(currentProjectId);
+                saveData();
+            }
+        }
+
+        // 類型名稱對照表（加入版刻古籍）
+        const typeNames = {
+            'ancient': '版刻古籍',
+            'book': '專書',
+            'journal': '期刊論文',
+            'thesis': '學位論文',
+            'online': '網路與其他資料'
+        };
+
+        // 產生引用字串
+        function getCitationString(ref) {
+            const isEng = ref.lang === 'en';
+
+            if (ref.type === 'ancient') {
+                const collectionStr = ref.collection ? `，${ref.collection}` : '';
+                const dynastyStr = ref.dynasty ? `〔${ref.dynasty}〕` : '';
+                
+                if (isEng) {
+                    const enDynasty = ref.dynasty ? `[${ref.dynasty}] ` : '';
+                    const enCollection = ref.collection ? `, ${ref.collection}` : '';
+                    return `${enDynasty}${ref.author}. <i>${ref.title}</i>. ${ref.edition}${enCollection}.`;
+                }
+                return `${dynastyStr}${ref.author}：《${ref.title}》（${ref.edition}）${collectionStr}。`;
+
+            } else if (ref.type === 'book') {
+                if (isEng) return `${ref.author}. <i>${ref.title}</i>. ${ref.location}: ${ref.publisher}, ${ref.year}.`;
+                return `${ref.author}：《${ref.title}》（${ref.location}：${ref.publisher}，${ref.year}年）。`;
+            } else if (ref.type === 'journal') {
+                if (isEng) return `${ref.author}. "${ref.title}." <i>${ref.source}</i>, ${ref.issue} (${ref.year}).`;
+                return `${ref.author}：〈${ref.title}〉，《${ref.source}》，${ref.issue}（${ref.year}年）。`;
+            } else if (ref.type === 'thesis') {
+                if (isEng) return `${ref.author}. "${ref.title}." Dissertation, ${ref.school}, ${ref.year}.`;
+                return `${ref.author}：《${ref.title}》（${ref.school}碩博士論文，${ref.year}年）。`;
+            } else if (ref.type === 'online') {
+                if (isEng) return `${ref.author}. "${ref.title}." ${ref.year}. Accessed from: ${ref.url}`;
+                return `${ref.author}：〈${ref.title}〉，${ref.year}年，取自：${ref.url}`;
+            }
+            return "";
+        }
+
+        function addReference() {
+            const langElement = document.querySelector('input[name="ref-lang"]:checked');
+            const lang = langElement ? langElement.value : 'zh';
+            const type = document.getElementById('ref-type').value;
+            const author = document.getElementById('author').value.trim();
+            const year = document.getElementById('year').value.trim();
+
+            if (!author || !year) {
+                alert("請填寫作者與排序年份（古籍亦需填寫大約的西元年份供排序用）。");
+                return;
+            }
+
+            let data = { lang, type, author, year, id: Date.now() };
+
+            if (type === 'ancient') {
+                data.title = document.getElementById('ancient-title').value.trim();
+                data.dynasty = document.getElementById('ancient-dynasty').value.trim();
+                data.edition = document.getElementById('ancient-edition').value.trim();
+                data.collection = document.getElementById('ancient-collection').value.trim();
+            } else if (type === 'book') {
+                data.title = document.getElementById('book-title').value.trim();
+                data.location = document.getElementById('book-location').value.trim();
+                data.publisher = document.getElementById('book-publisher').value.trim();
+            } else if (type === 'journal') {
+                data.title = document.getElementById('journal-article').value.trim();
+                data.source = document.getElementById('journal-name').value.trim();
+                data.issue = document.getElementById('journal-issue').value.trim();
+            } else if (type === 'thesis') {
+                data.title = document.getElementById('thesis-title').value.trim();
+                data.school = document.getElementById('thesis-school').value.trim();
+            } else if (type === 'online') {
+                data.title = document.getElementById('online-title').value.trim();
+                data.url = document.getElementById('online-url').value.trim();
+            }
+
+            references.push(data);
+            saveData();
+            renderList();
+            
+            // 清空表單但保留當前的語言與分類
+            const currentLang = lang;
+            const currentType = type;
+            document.getElementById('ref-form').reset();
+            document.querySelector(`input[name="ref-lang"][value="${currentLang}"]`).checked = true;
+            document.getElementById('ref-type').value = currentType;
+            toggleFields();
+        }
+
+        function clearForm() {
+            if (confirm("確定要清空目前表單的輸入內容嗎？")) {
+                const langElement = document.querySelector('input[name="ref-lang"]:checked');
+                const currentLang = langElement ? langElement.value : 'zh';
+                const currentType = document.getElementById('ref-type').value;
+                document.getElementById('ref-form').reset();
+                document.querySelector(`input[name="ref-lang"][value="${currentLang}"]`).checked = true;
+                document.getElementById('ref-type').value = currentType;
+                toggleFields();
+            }
+        }
+
+        // 將文獻分組
+        function groupReferences() {
+            const grouped = {
+                'zh': { 'ancient': [], 'book': [], 'journal': [], 'thesis': [], 'online': [] },
+                'en': { 'ancient': [], 'book': [], 'journal': [], 'thesis': [], 'online': [] }
+            };
+
+            references.forEach(ref => {
+                grouped[ref.lang][ref.type].push(ref);
+            });
+
+            // 分類順序（將版刻古籍放在第一位）
+            const langs = ['zh', 'en'];
+            const types = ['ancient', 'book', 'journal', 'thesis', 'online'];
+            
+            langs.forEach(lang => {
+                types.forEach(type => {
+                    // 依據年份由新到舊排序
+                    grouped[lang][type].sort((a, b) => b.year - a.year);
+                });
+            });
+
+            return grouped;
+        }
+
+        function renderList() {
+            const listContainer = document.getElementById('reference-list');
+            const emptyState = document.getElementById('empty-state');
+
+            if (references.length === 0) {
+                listContainer.innerHTML = '';
+                listContainer.appendChild(emptyState || createEmptyState());
+                return;
+            }
+
+            listContainer.innerHTML = ''; 
+            const groupedRefs = groupReferences();
+
+            if (hasReferencesInLang(groupedRefs.zh)) {
+                listContainer.appendChild(createLangSection('一、中文文獻', groupedRefs.zh));
+            }
+
+            if (hasReferencesInLang(groupedRefs.en)) {
+                listContainer.appendChild(createLangSection('二、外文文獻', groupedRefs.en));
+            }
+        }
+        
+        function hasReferencesInLang(langGroup) {
+            return Object.values(langGroup).some(arr => arr.length > 0);
+        }
+
+        function createLangSection(titleText, langGroup) {
+            const section = document.createElement('div');
+            section.className = 'space-y-6';
+            
+            const title = document.createElement('h3');
+            title.className = 'text-xl font-bold text-stone-800 border-b-2 border-stone-200 pb-2 mb-4';
+            title.textContent = titleText;
+            section.appendChild(title);
+
+            // 分類順序（版刻古籍第一）
+            const types = ['ancient', 'book', 'journal', 'thesis', 'online'];
+            let typeIndex = 1;
+
+            types.forEach(type => {
+                const refs = langGroup[type];
+                if (refs.length > 0) {
+                    const typeWrapper = document.createElement('div');
+                    typeWrapper.className = 'pl-2 space-y-3';
+
+                    const typeTitle = document.createElement('h4');
+                    typeTitle.className = 'text-md font-semibold text-stone-600 mb-2';
+                    typeTitle.textContent = `（${numberToChinese(typeIndex)}）${typeNames[type]}`;
+                    typeWrapper.appendChild(typeTitle);
+
+                    refs.forEach(ref => {
+                        const div = document.createElement('div');
+                        div.className = "bg-white p-4 border border-stone-200 rounded shadow-sm hover:shadow-md transition relative group ml-4";
+                        
+                        const citation = getCitationString(ref);
+
+                        div.innerHTML = `
+                            <p class="text-stone-800 leading-relaxed pr-8">${citation}</p>
+                            <button onclick="deleteRef(${ref.id})" class="absolute top-3 right-3 text-stone-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition" title="刪除">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        `;
+                        typeWrapper.appendChild(div);
+                    });
+
+                    section.appendChild(typeWrapper);
+                    typeIndex++;
+                }
+            });
+
+            return section;
+        }
+
+        function numberToChinese(num) {
+            const chars = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+            return chars[num] || num;
+        }
+
+        function createEmptyState() {
+            const div = document.createElement('div');
+            div.id = 'empty-state';
+            div.className = 'text-center py-20 text-stone-400';
+            div.innerHTML = '<p class="text-lg italic">尚未建立任何文獻紀錄</p>';
+            return div;
+        }
+
+        function deleteRef(id) {
+            const index = references.findIndex(r => r.id === id);
+            if (index > -1) {
+                references.splice(index, 1);
+                saveData();
+                renderList();
+            }
+        }
+
+        function clearAll() {
+            const researchNameInput = document.getElementById('research-name');
+            if (references.length === 0 && researchNameInput.value.trim() === '') return;
+            
+            if (confirm("確定要清空此專案的所有紀錄與名稱嗎？")) {
+                references.length = 0; 
+                researchNameInput.value = ''; 
+                // 同步更新下拉選單顯示
+                const option = document.querySelector(`#project-selector option[value="${currentProjectId}"]`);
+                if (option) option.textContent = '未命名研究';
+                saveData(); 
+                renderList();
+            }
+        }
+
+        // 匯出 Word 功能
+        function exportToWord() {
+            if (references.length === 0) {
+                alert("目前清單是空的，沒有資料可以匯出。");
+                return;
+            }
+
+            const researchNameInput = document.getElementById('research-name').value.trim();
+            const documentTitle = researchNameInput ? `${researchNameInput} - 參考文獻` : `參考文獻`;
+            const downloadFileName = researchNameInput ? `${researchNameInput}_參考文獻.doc` : `參考文獻清單.doc`;
+
+            let htmlContent = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head>
+                    <meta charset='utf-8'>
+                    <title>${documentTitle}</title>
+                    <style>
+                        body { 
+                            font-family: 'Times New Roman', PMingLiU, '新細明體', serif; 
+                            font-size: 12pt;
+                        }
+                        p.citation { 
+                            margin-top: 0;
+                            margin-bottom: 12px; 
+                            line-height: 1.5; 
+                            text-indent: -2em; /* 凸排效果 */
+                            padding-left: 4em; /* 增加左縮排配合分類層級 */
+                        }
+                        h2 {
+                            text-align: center;
+                            font-size: 16pt;
+                            margin-bottom: 24px;
+                        }
+                        h3 {
+                            font-size: 14pt;
+                            margin-top: 24px;
+                            margin-bottom: 12px;
+                        }
+                        h4 {
+                            font-size: 12pt;
+                            margin-top: 16px;
+                            margin-bottom: 8px;
+                            padding-left: 2em; /* 類別標題微縮排 */
+                        }
+                    </style>
+                </head>
+                <body>
+                    <h2>${documentTitle}</h2>
+            `;
+
+            const groupedRefs = groupReferences();
+
+            if (hasReferencesInLang(groupedRefs.zh)) {
+                htmlContent += `<h3>一、中文文獻</h3>`;
+                htmlContent += generateWordLangSection(groupedRefs.zh);
+            }
+
+            if (hasReferencesInLang(groupedRefs.en)) {
+                htmlContent += `<h3>二、外文文獻</h3>`;
+                htmlContent += generateWordLangSection(groupedRefs.en);
+            }
+
+            htmlContent += `</body></html>`;
+
+            const blob = new Blob(['\ufeff', htmlContent], {
+                type: 'application/msword'
+            });
+            
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = downloadFileName; 
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function generateWordLangSection(langGroup) {
+            let html = '';
+            // 確保版刻古籍在最前方匯出
+            const types = ['ancient', 'book', 'journal', 'thesis', 'online'];
+            let typeIndex = 1;
+
+            types.forEach(type => {
+                const refs = langGroup[type];
+                if (refs.length > 0) {
+                    html += `<h4>（${numberToChinese(typeIndex)}）${typeNames[type]}</h4>`;
+                    refs.forEach(ref => {
+                        const citation = getCitationString(ref);
+                        html += `<p class="citation">${citation}</p>`;
+                    });
+                    typeIndex++;
+                }
+            });
+            return html;
+        }
+    </script>
+</body>
+</html>
